@@ -23,27 +23,28 @@ func _ready() -> void:
 	_create_character_animations()
 
 func _build_visual() -> void:
-	var character_scene: PackedScene = load("res://assets/ruiva_protagonista_v02.glb")
-	if character_scene:
-		var character := character_scene.instantiate()
-		character.name = "Ruiva_Modelo3D"
-		character.scale = Vector3(0.78, 0.78, 0.78)
-		add_child(character)
-		var rig := Node3D.new()
-		rig.name = "HumanoidRig"
-		rig.set_script(load("res://scripts/character_rig.gd"))
-		character.add_child(rig)
+	var character := Node3D.new()
+	character.name = "Ruiva_Modelo3D"
+	character.set_script(load("res://scripts/ruiva_model.gd"))
+	character.scale = Vector3(0.78, 0.78, 0.78)
+	add_child(character)
+	var rig := Node3D.new()
+	rig.name = "HumanoidRig"
+	var rig_script = load("res://scripts/character_rig.gd")
+	if rig_script:
+		rig.set_script(rig_script)
+	character.add_child(rig)
+	var wardrobe_script = load("res://scripts/wardrobe.gd")
+	if wardrobe_script:
 		var wardrobe := CanvasLayer.new()
 		wardrobe.name = "WardrobeUI"
-		wardrobe.set_script(load("res://scripts/wardrobe.gd"))
+		wardrobe.set_script(wardrobe_script)
 		add_child(wardrobe)
 		wardrobe.call("setup", character)
-		var mobile_controls := CanvasLayer.new()
-		mobile_controls.name = "MobileControls"
-		mobile_controls.set_script(load("res://scripts/mobile_controls.gd"))
-		add_child(mobile_controls)
-	else:
-		push_warning("Modelo v02 não encontrado. Verifique assets/ruiva_protagonista_v02.glb")
+	var mobile_controls := CanvasLayer.new()
+	mobile_controls.name = "MobileControls"
+	mobile_controls.set_script(load("res://scripts/mobile_controls.gd"))
+	add_child(mobile_controls)
 
 func _create_character_animations() -> void:
 	var anim_player := AnimationPlayer.new()
