@@ -25,21 +25,31 @@ func _ready() -> void:
 	_create_character_animations()
 
 func _build_visual() -> void:
-	var character := Node3D.new()
+	# Instancia diretamente o GLB produzido pelo Blender. Não usa cápsula de emergência.
+	var model_path := "res://assets/ruiva_character.glb"
+	if not ResourceLoader.exists(model_path):
+		push_error("Ruiva City: modelo novo ausente: " + model_path)
+		return
+	var packed := ResourceLoader.load(model_path) as PackedScene
+	if packed == null:
+		push_error("Ruiva City: o GLB existe, mas o Godot não o importou como PackedScene.")
+		return
+	var character := packed.instantiate() as Node3D
+	if character == null:
+		push_error("Ruiva City: a raiz do GLB não é Node3D.")
+		return
 	character.name = "Ruiva_Modelo3D"
-	var model_script: Script = load("res://scripts/ruiva_model.gd") as Script
-	if model_script == null:
-		push_error("Ruiva City: não foi possível carregar res://scripts/ruiva_model.gd")
-	else:
-		character.set_script(model_script)
 	character.scale = Vector3.ONE
 	character.position = Vector3.ZERO
 	character.visible = true
 	add_child(character)
 	character.owner = self
-	# O _ready do modelo constrói a malha ao entrar na árvore. Se não gerar peças, usa fallback.
-	if character.get_child_count() == 0:
-		_add_emergency_character_mesh(character)
+	# O modelo deve conter uma malha importada. Falhar explicitamente evita
+	# publicar outro APK com o boneco de cápsula silenciosamente.
+	if _count_mesh_instances(character) == 0:
+		push_error("Ruiva City: GLB carregado sem MeshInstance3D; exportação inválida.")
+		character.queue_free()
+		return
 	var mobile_controls := CanvasLayer.new()
 	mobile_controls.name = "MobileControls"
 	var controls_script: Script = load("res://scripts/mobile_controls.gd") as Script
@@ -49,37 +59,11 @@ func _build_visual() -> void:
 	else:
 		push_error("Ruiva City: script de controles móveis não encontrado.")
 
-func _add_emergency_character_mesh(root: Node3D) -> void:
-	var body := MeshInstance3D.new()
-	var body_mesh := CapsuleMesh.new()
-	body_mesh.radius = 0.34
-	body_mesh.height = 1.35
-	body.mesh = body_mesh
-	body.position.y = 1.0
-	var body_material := StandardMaterial3D.new()
-	body_material.albedo_color = Color("#a20d32")
-	body.material_override = body_material
-	root.add_child(body)
-	var head := MeshInstance3D.new()
-	var head_mesh := SphereMesh.new()
-	head_mesh.radius = 0.38
-	head_mesh.height = 0.76
-	head.mesh = head_mesh
-	head.position = Vector3(0, 2.0, 0)
-	var skin_material := StandardMaterial3D.new()
-	skin_material.albedo_color = Color("#efb3aa")
-	head.material_override = skin_material
-	root.add_child(head)
-	var hair := MeshInstance3D.new()
-	var hair_mesh := SphereMesh.new()
-	hair_mesh.radius = 0.43
-	hair_mesh.height = 0.55
-	hair.mesh = hair_mesh
-	hair.position = Vector3(0, 2.34, 0.02)
-	var hair_material := StandardMaterial3D.new()
-	hair_material.albedo_color = Color("#87301f")
-	hair.material_override = hair_material
-	root.add_child(hair)
+func _count_mesh_instances(node: Node) -> int:
+	var count := 1 if node is MeshInstance3D else 0
+	for child in node.get_children():
+		count += _count_mesh_instances(child)
+	return count
 
 func _create_character_animations() -> void:
 	var anim_player := AnimationPlayer.new()
