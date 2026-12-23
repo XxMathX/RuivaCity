@@ -5,12 +5,14 @@ extends CharacterBody3D
 @export var jump_velocity := 4.8
 @export var mouse_sensitivity := 0.0025
 @export var camera_distance := 4.2
+@export var ground_acceleration := 18.0
+@export var ground_deceleration := 22.0
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera_yaw := 0.0
 var camera_pitch := -0.16
 var active_look_finger := -1
-var look_touch_sensitivity := 0.0032
+var look_touch_sensitivity := 0.0022
 var current_motion := "idle"
 
 @onready var pivot: Node3D = $CameraPivot
@@ -160,13 +162,14 @@ func _physics_process(delta: float) -> void:
 	var moving := direction.length() > 0.01
 	var sprinting := Input.is_action_pressed("sprint")
 	var speed := sprint_speed if sprinting else walk_speed
+	var target_x := direction.x * speed if moving else 0.0
+	var target_z := direction.z * speed if moving else 0.0
+	var rate := ground_acceleration if moving else ground_deceleration
+	velocity.x = move_toward(velocity.x, target_x, rate * delta)
+	velocity.z = move_toward(velocity.z, target_z, rate * delta)
 	if moving:
-		velocity.x = direction.x * speed
-		velocity.z = direction.z * speed
-		rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), delta * 10.0)
-	else:
-		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 5.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
+		var target_yaw := atan2(-direction.x, -direction.z)
+		rotation.y = lerp_angle(rotation.y, target_yaw, minf(delta * 12.0, 1.0))
 	move_and_slide()
 	if not is_on_floor():
 		_play_motion("jump")
