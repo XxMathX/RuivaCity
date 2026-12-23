@@ -1,0 +1,131 @@
+extends CharacterBody3D
+
+@export var walk_speed := 4.2
+@export var sprint_speed := 7.0
+@export var jump_velocity := 4.8
+@export var mouse_sensitivity := 0.0025
+@export var camera_distance := 4.2
+
+var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+var camera_yaw := 0.0
+var camera_pitch := -0.16
+var look_touch_sensitivity := 0.004
+var current_motion := "idle"
+
+@onready var pivot: Node3D = $CameraPivot
+@onready var spring_arm: SpringArm3D = $CameraPivot/SpringArm3D
+
+func _ready() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	spring_arm.spring_length = camera_distance
+	_build_visual()
+	_create_character_animations()
+
+func _build_visual() -> void:
+	var character_scene: PackedScene = load("res://assets/ruiva_protagonista_v02.glb")
+	if character_scene:
+		var character := character_scene.instantiate()
+		character.name = "Ruiva_Modelo3D"
+		character.scale = Vector3(0.78, 0.78, 0.78)
+		add_child(character)
+		var rig := Node3D.new()
+		rig.name = "HumanoidRig"
+		rig.set_script(load("res://scripts/character_rig.gd"))
+		character.add_child(rig)
+		var wardrobe := CanvasLayer.new()
+		wardrobe.name = "WardrobeUI"
+		wardrobe.set_script(load("res://scripts/wardrobe.gd"))
+		add_child(wardrobe)
+		wardrobe.call("setup", character)
+		var mobile_controls := CanvasLayer.new()
+		mobile_controls.name = "MobileControls"
+		mobile_controls.set_script(load("res://scripts/mobile_controls.gd"))
+		add_child(mobile_controls)
+	else:
+		push_warning("Modelo v02 não encontrado.")
+
+func _create_character_animations() -> void:
+	var anim_player := AnimationPlayer.new()
+	anim_player.name = "CharacterAnimationPlayer"
+	anim_player.root_node = NodePath("..")
+	add_child(anim_player)
+	var library := AnimationLibrary.new()
+	library.add_animation("idle", _make_bob_animation(2.4, 0.018, 0.0, true))
+	library.add_animation("walk", _make_bob_animation(0.62, 0.045, 0.025, true))
+	library.add_animation("run", _make_bob_animation(0.40, 0.075, 0.055, true))
+	library.add_animation("jump", _make_bob_animation(0.7, 0.035, 0.0, false))
+	anim_player.add_animation_library("", library)
+	anim_player.play("idle")
+
+func _make_bob_animation(duration: float, height: float, lean: float, looping: bool) -> Animation:
+	var animation := Animation.new()
+	animation.length = duration
+	animation.loop_mode = Animation.LOOP_LINEAR if looping else Animation.LOOP_NONE
+	var position_track := animation.add_track(Animation.TYPE_VALUE)
+	animation.track_set_path(position_track, NodePath("Ruiva_Modelo3D:position"))
+	animation.track_set_interpolation_type(position_track, Animation.INTERPOLATION_CUBIC)
+	animation.track_insert_key(position_track, 0.0, Vector3.ZERO)
+	animation.track_insert_key(position_track, duration * 0.25, Vector3(0, height, 0))
+	animation.track_insert_key(position_track, duration * 0.5, Vector3.ZERO)
+	animation.track_insert_key(position_track, duration * 0.75, Vector3(0, height, 0))
+	animation.track_insert_key(position_track, duration, Vector3.ZERO)
+	var rotation_track := animation.add_track(Animation.TYPE_VALUE)
+	animation.track_set_path(rotation_track, NodePath("Ruiva_Modelo3D:rotation"))
+	animation.track_set_interpolation_type(rotation_track, Animation.INTERPOLATION_CUBIC)
+	animation.track_insert_key(rotation_track, 0.0, Vector3.ZERO)
+	animation.track_insert_key(rotation_track, duration * 0.5, Vector3(lean, 0, 0))
+	animation.track_insert_key(rotation_track, duration, Vector3.ZERO)
+	return animation
+
+func _play_motion(name: String) -> void:
+	if name == current_motion:
+		return
+	current_motion = name
+	var animation_player := get_node_or_null("CharacterAnimationPlayer") as AnimationPlayer
+	if animation_player and animation_player.has_animation(name):
+		animation_player.play(name, 0.18)
+	var rig := get_node_or_null("Ruiva_Modelo3D/HumanoidRig")
+	if rig and rig.has_method("set_motion"):
+		rig.call("set_motion", name)
+
+func add_camera_drag(relative: Vector2) -> void:
+	camera_yaw -= relative.x * look_touch_sensitivity
+	camera_pitch = clamp(camera_pitch - relative.y * look_touch_sensitivity, -0.85, 0.25)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		camera_yaw -= event.relative.x * mouse_sensitivity
+		camera_pitch = clamp(camera_pitch - event.relative.y * mouse_sensitivity, -0.85, 0.25)
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _physics_process(delta: float) -> void:
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	elif Input.is_action_just_pressed("jump"):
+		velocity.y = jump_velocity
+	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var direction := (Basis(Vector3.UP, camera_yaw) * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+	var moving := direction.length() > 0.01
+	var sprinting := Input.is_action_pressed("sprint")
+	var speed := sprint_speed if sprinting else walk_speed
+	if moving:
+		velocity.x = direction.x * speed
+		velocity.z = direction.z * speed
+		rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), delta * 10.0)
+	else:
+		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 5.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
+	pivot.rotation.y = camera_yaw
+	pivot.rotation.x = camera_pitch
+	move_and_slide()
+	if not is_on_floor():
+		_play_motion("jump")
+	elif moving and sprinting:
+		_play_motion("run")
+	elif moving:
+		_play_motion("walk")
+	else:
+		_play_motion("idle")
