@@ -146,7 +146,17 @@ func _physics_process(delta: float) -> void:
 	elif Input.is_action_just_pressed("jump"):
 		velocity.y = jump_velocity
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var direction := (Basis(Vector3.UP, camera_yaw) * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+	# A câmera usa direção GLOBAL. O pivô é mantido no yaw global para
+	# que a rotação do corpo ao caminhar não gire a câmera junto (dupla rotação).
+	pivot.global_rotation = Vector3(camera_pitch, camera_yaw, 0.0)
+	var camera_forward := -pivot.global_basis.z
+	var camera_right := pivot.global_basis.x
+	camera_forward.y = 0.0
+	camera_right.y = 0.0
+	camera_forward = camera_forward.normalized()
+	camera_right = camera_right.normalized()
+	# input_dir.y é negativo quando o joystick aponta para frente.
+	var direction := (camera_right * input_dir.x + camera_forward * -input_dir.y).normalized()
 	var moving := direction.length() > 0.01
 	var sprinting := Input.is_action_pressed("sprint")
 	var speed := sprint_speed if sprinting else walk_speed
@@ -157,8 +167,6 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 5.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
-	pivot.rotation.y = camera_yaw
-	pivot.rotation.x = camera_pitch
 	move_and_slide()
 	if not is_on_floor():
 		_play_motion("jump")
