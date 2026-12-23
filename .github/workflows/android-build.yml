@@ -101,9 +101,17 @@ jobs:
           screen/immersive_mode=true
           EOF
 
+      - name: Remover referência de imagem inválida
+        working-directory: RuivaCity_v05
+        run: |
+          if [ -f assets/referencia_personagem.png ] && ! file assets/referencia_personagem.png | grep -q 'PNG image data'; then
+            echo "Imagem de referência inválida removida do pacote para permitir a importação do projeto."
+            rm -f assets/referencia_personagem.png
+          fi
+
       - name: Importar recursos e validar projeto
         working-directory: RuivaCity_v05
-        run: godot --headless --editor --path . --quit
+        run: godot --headless --editor --path . --quit --verbose
 
       - name: Executar projeto em modo headless
         working-directory: RuivaCity_v05
@@ -113,7 +121,7 @@ jobs:
         working-directory: RuivaCity_v05
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/RuivaCity-debug.apk
+          godot --headless --path . --export-debug "Android" build/RuivaCity-debug.apk --verbose
           test -s build/RuivaCity-debug.apk
           file build/RuivaCity-debug.apk
           sha256sum build/RuivaCity-debug.apk
