@@ -46,8 +46,9 @@ func _on_joystick_input(event: InputEvent) -> void:
 		_update_joystick(event.position)
 
 func _update_joystick(screen_position: Vector2) -> void:
-	var local := joystick_base.get_global_transform_with_canvas().affine_inverse() * screen_position
-	var offset := local - Vector2(joystick_radius, joystick_radius)
+	# gui_input entrega event.position em coordenadas locais do joystick.
+	# Não transformar novamente como se fosse uma coordenada global da tela.
+	var offset := screen_position - Vector2(joystick_radius, joystick_radius)
 	if offset.length() > joystick_radius:
 		offset = offset.normalized() * joystick_radius
 	joystick_knob.position = Vector2(joystick_radius - 33, joystick_radius - 33) + offset * 0.72
