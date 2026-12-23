@@ -12,25 +12,29 @@ jobs:
   validate-and-build:
     runs-on: ubuntu-latest
     steps:
-      - name: Baixar o projeto
+      - name: Baixar o repositório
         uses: actions/checkout@v4
-      - name: Verificar arquivos do projeto
+      - name: Extrair o pacote do jogo
         run: |
-          test -f project.godot || { echo "project.godot não encontrado. Envie os arquivos do Ruiva City para a raiz do repositório."; exit 1; }
+          test -f RuivaCity_prototipo_05.zip || { echo "Envie RuivaCity_prototipo_05.zip para a raiz do repositório."; exit 1; }
+          unzip -q RuivaCity_prototipo_05.zip
+          test -f RuivaCity_v05/project.godot
       - name: Preparar Godot 4.3
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.3.0
           use-dotnet: false
       - name: Importar recursos e validar scripts
+        working-directory: RuivaCity_v05
         run: godot --headless --editor --path . --quit
       - name: Executar projeto em modo headless
+        working-directory: RuivaCity_v05
         run: timeout 30s godot --headless --path . --quit-after 5
       - name: Guardar logs de validação
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: RuivaCity-validation
-          path: .godot/
+          path: RuivaCity_v05/.godot/
           if-no-files-found: ignore
           retention-days: 7
