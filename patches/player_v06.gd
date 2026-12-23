@@ -35,10 +35,8 @@ func _build_visual() -> void:
 	character.visible = true
 	add_child(character)
 	character.owner = self
-	if character.has_method("build"):
-		character.call_deferred("build")
-	# Fallback visível: impede uma tela sem personagem se o script do modelo falhar.
-	if character.get_script() == null:
+	# O _ready do modelo constrói a malha ao entrar na árvore. Se não gerar peças, usa fallback.
+	if character.get_child_count() == 0:
 		_add_emergency_character_mesh(character)
 	var mobile_controls := CanvasLayer.new()
 	mobile_controls.name = "MobileControls"
