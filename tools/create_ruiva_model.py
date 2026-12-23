@@ -21,9 +21,11 @@ def link(n,a,b,r,ma):
  return o
 def loft(n,rs,ma,N=40):
  v=[]; f=[]
- for y,rx,rz,zc in rs:
+ for row in rs:
+  y,rx,rz,zc = row[:4]
+  xc = row[4] if len(row) > 4 else 0.0
   for i in range(N):
-   t=2*pi*i/N; v.append((rx*cos(t),y,zc+rz*sin(t)))
+   t=2*pi*i/N; v.append((xc+rx*cos(t),y,zc+rz*sin(t)))
  for j in range(len(rs)-1):
   for i in range(N):
    a=j*N+i; b=j*N+(i+1)%N; f.append((a,a+N,b+N,b))
@@ -40,8 +42,12 @@ def tube(n,pts,r,ma,cyclic=False):
 # Adult human proportions, front is -Z, total height around 1.8m.
 for s,k in [(-1,"L"),(1,"R")]:
  uv("Foot "+k,(s*.13,.105,-.055),(.105,.09,.22),black)
- loft("Leg "+k,[(.18,.085,.09,s*.13),(.3,.095,.095,s*.13),(.5,.105,.105,s*.13),(.68,.11,.11,s*.13),(.79,.12,.12,s*.13)],skin,28)
- uv("Knee "+k,(s*.13,.69,0),(.112,.12,.11),skin)
+ # Each leg is centered on its own X coordinate. Previously the side offset
+ # was accidentally applied to depth (Z), causing the legs to overlap.
+ loft("Leg "+k,[(.18,.075,.085,0,s*.13),(.25,.085,.095,0,s*.13),(.34,.095,.105,0,s*.13),(.48,.105,.115,0,s*.13),(.59,.112,.12,0,s*.13),(.68,.105,.115,0,s*.13),(.75,.09,.105,0,s*.13),(.80,.085,.10,0,s*.13)],skin,36)
+ uv("Knee "+k,(s*.13,.67,0),(.095,.105,.105),skin)
+ # Calf definition adds a subtle inward ankle taper and rounded calf volume.
+ uv("Calf "+k,(s*.13,.39,.005),(.088,.17,.105),skin,36,24)
 loft("Hips",[(.68,.20,.14,0),(.75,.27,.17,0),(.83,.30,.17,0),(.92,.27,.15,0),(1,.21,.13,0)],skin)
 loft("Torso",[(.91,.23,.14,0),(1.02,.20,.13,0),(1.14,.19,.125,0),(1.27,.22,.14,0),(1.39,.26,.15,0),(1.47,.24,.14,0)],skin)
 link("Neck",(0,1.39,0),(0,1.53,0),.075,skin)
@@ -81,7 +87,7 @@ for s,k in [(-1,"L"),(1,"R")]:
  uv("Sleeve cuff "+k,(s*.38,.93,-.015),(.078,.045,.078),red)
 loft("White strapless bandeau",[(1.285,.235,.157,-.012),(1.31,.245,.165,-.012),(1.37,.245,.162,-.012),(1.405,.23,.15,-.012)],ivory,48)
 # Black briefs, side straps and visible metal rings from the supplied outfit reference.
-uv("Black briefs",(0,.79,-.142),(.235,.13,.035),black,40,24)
+uv("Black front garment panel",(0,.79,-.157),(.155,.085,.018),black,40,24)
 for s in (-1,1):
  tube("Brief side strap",[(s*.20,.83,-.08),(s*.26,.88,-.02),(s*.28,.91,.015)],.014,black)
  bpy.ops.mesh.primitive_torus_add(major_radius=.027,minor_radius=.006,major_segments=24,minor_segments=8,location=(s*.265,.88,-.025),rotation=(pi/2,0,0))
