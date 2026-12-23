@@ -25,6 +25,8 @@ jobs:
 
       - name: Preparar Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
 
       - name: Instalar componentes do Android SDK
         run: |
@@ -52,15 +54,16 @@ jobs:
 
       - name: Configurar caminhos do Android no Godot
         working-directory: RuivaCity_v05
-        env:
-          ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
-          JAVA_HOME: ${{ env.JAVA_HOME }}
         run: |
+          SDK_PATH="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$SDK_PATH" || { echo "Android SDK path não foi definido pelo setup-android."; exit 1; }
+          test -d "$SDK_PATH/platform-tools" || { echo "Android SDK incompleto em: $SDK_PATH"; exit 1; }
+          test -n "$JAVA_HOME" || { echo "JAVA_HOME não foi definido."; exit 1; }
           mkdir -p "$HOME/.config/godot"
           cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
           [resource]
-          export/android/android_sdk_path = "$ANDROID_SDK_ROOT"
+          export/android/android_sdk_path = "$SDK_PATH"
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
 
