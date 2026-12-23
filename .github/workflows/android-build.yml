@@ -51,6 +51,8 @@ jobs:
           test -f RuivaCity_prototipo_05.zip || { echo "Pacote RuivaCity_prototipo_05.zip não encontrado na raiz."; exit 1; }
           unzip -q RuivaCity_prototipo_05.zip
           test -f RuivaCity_v05/project.godot
+          cp patches/player.gd RuivaCity_v05/scripts/player.gd
+          cp patches/mobile_controls.gd RuivaCity_v05/scripts/mobile_controls.gd
           mkdir -p RuivaCity_v05/scripts
           cp patches/mobile_controls_v06.gd RuivaCity_v05/scripts/mobile_controls.gd
           cp patches/player_v06.gd RuivaCity_v05/scripts/player.gd
