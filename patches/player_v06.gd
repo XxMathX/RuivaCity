@@ -27,6 +27,7 @@ func _build_visual() -> void:
 	character.name = "Ruiva_Modelo3D"
 	character.set_script(load("res://scripts/ruiva_model.gd"))
 	character.scale = Vector3(0.78, 0.78, 0.78)
+	character.position = Vector3(0, 0, 0)
 	add_child(character)
 	var rig := Node3D.new()
 	rig.name = "HumanoidRig"
@@ -86,9 +87,9 @@ func _play_motion(name: String) -> void:
 	var animation_player := get_node_or_null("CharacterAnimationPlayer") as AnimationPlayer
 	if animation_player and animation_player.has_animation(name):
 		animation_player.play(name, 0.18)
-	var rig := get_node_or_null("Ruiva_Modelo3D/HumanoidRig")
-	if rig and rig.has_method("set_motion"):
-		rig.call("set_motion", name)
+	var character := get_node_or_null("Ruiva_Modelo3D")
+	if character and character.has_method("set_motion"):
+		character.call("set_motion", name)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
