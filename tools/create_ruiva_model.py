@@ -1,5 +1,5 @@
 import bpy, math
-from mathutils import Vector
+from mathutils import Vector, Matrix
 from math import sin, cos, pi
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 def mat(n,c,rough=.72,metal=0):
@@ -86,5 +86,21 @@ for s in (-1,1):
  tube("Brief side strap",[(s*.20,.83,-.08),(s*.26,.88,-.02),(s*.28,.91,.015)],.014,black)
  bpy.ops.mesh.primitive_torus_add(major_radius=.027,minor_radius=.006,major_segments=24,minor_segments=8,location=(s*.265,.88,-.025),rotation=(pi/2,0,0))
  bpy.context.object.name="Metal hip ring"; bpy.context.object.data.materials.append(silver)
+# The mesh was authored with Y as vertical, while Blender's glTF exporter
+# converts Blender Z-up to glTF Y-up. Rotate the entire assembled character
+# as one hierarchy before export so the final GLB is upright in Godot.
+bpy.ops.object.empty_add(type="PLAIN_AXES", location=(0,0,0))
+character_root = bpy.context.object
+character_root.name = "Ruiva_Character_Root"
+for obj in list(bpy.context.scene.objects):
+ if obj == character_root:
+  continue
+ world_matrix = obj.matrix_world.copy()
+ obj.parent = character_root
+ obj.matrix_world = world_matrix
+character_root.rotation_euler[0] = math.radians(90)
 bpy.context.scene.unit_settings.system="METRIC"
+bpy.ops.object.select_all(action="DESELECT")
+character_root.select_set(True)
+bpy.context.view_layer.objects.active = character_root
 bpy.ops.export_scene.gltf(filepath=bpy.path.abspath("//ruiva_character.glb"),export_format="GLB",export_apply=True)
