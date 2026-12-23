@@ -25,27 +25,61 @@ func _ready() -> void:
 func _build_visual() -> void:
 	var character := Node3D.new()
 	character.name = "Ruiva_Modelo3D"
-	character.set_script(load("res://scripts/ruiva_model.gd"))
-	character.scale = Vector3(0.78, 0.78, 0.78)
-	character.position = Vector3(0, 0, 0)
+	var model_script: Script = load("res://scripts/ruiva_model.gd") as Script
+	if model_script == null:
+		push_error("Ruiva City: não foi possível carregar res://scripts/ruiva_model.gd")
+	else:
+		character.set_script(model_script)
+	character.scale = Vector3.ONE
+	character.position = Vector3.ZERO
+	character.visible = true
 	add_child(character)
-	var rig := Node3D.new()
-	rig.name = "HumanoidRig"
-	var rig_script = load("res://scripts/character_rig.gd")
-	if rig_script:
-		rig.set_script(rig_script)
-	character.add_child(rig)
-	var wardrobe_script = load("res://scripts/wardrobe.gd")
-	if wardrobe_script:
-		var wardrobe := CanvasLayer.new()
-		wardrobe.name = "WardrobeUI"
-		wardrobe.set_script(wardrobe_script)
-		add_child(wardrobe)
-		wardrobe.call("setup", character)
+	character.owner = self
+	if character.has_method("build"):
+		character.call_deferred("build")
+	# Fallback visível: impede uma tela sem personagem se o script do modelo falhar.
+	if character.get_script() == null:
+		_add_emergency_character_mesh(character)
 	var mobile_controls := CanvasLayer.new()
 	mobile_controls.name = "MobileControls"
-	mobile_controls.set_script(load("res://scripts/mobile_controls.gd"))
-	add_child(mobile_controls)
+	var controls_script: Script = load("res://scripts/mobile_controls.gd") as Script
+	if controls_script:
+		mobile_controls.set_script(controls_script)
+		add_child(mobile_controls)
+	else:
+		push_error("Ruiva City: script de controles móveis não encontrado.")
+
+func _add_emergency_character_mesh(root: Node3D) -> void:
+	var body := MeshInstance3D.new()
+	var body_mesh := CapsuleMesh.new()
+	body_mesh.radius = 0.34
+	body_mesh.height = 1.35
+	body.mesh = body_mesh
+	body.position.y = 1.0
+	var body_material := StandardMaterial3D.new()
+	body_material.albedo_color = Color("#a20d32")
+	body.material_override = body_material
+	root.add_child(body)
+	var head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.38
+	head_mesh.height = 0.76
+	head.mesh = head_mesh
+	head.position = Vector3(0, 2.0, 0)
+	var skin_material := StandardMaterial3D.new()
+	skin_material.albedo_color = Color("#efb3aa")
+	head.material_override = skin_material
+	root.add_child(head)
+	var hair := MeshInstance3D.new()
+	var hair_mesh := SphereMesh.new()
+	hair_mesh.radius = 0.43
+	hair_mesh.height = 0.55
+	hair.mesh = hair_mesh
+	hair.position = Vector3(0, 2.34, 0.02)
+	var hair_material := StandardMaterial3D.new()
+	hair_material.albedo_color = Color("#87301f")
+	hair.material_override = hair_material
+	root.add_child(hair)
 
 func _create_character_animations() -> void:
 	var anim_player := AnimationPlayer.new()
