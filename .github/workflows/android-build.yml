@@ -3,7 +3,7 @@ name: Ruiva City - validar e gerar APK Android
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feature/ruiva-3d-character]
 
 permissions:
   contents: read
@@ -56,6 +56,7 @@ jobs:
           mkdir -p RuivaCity_v05/scripts
           cp patches/mobile_controls_v06.gd RuivaCity_v05/scripts/mobile_controls.gd
           cp patches/player_v06.gd RuivaCity_v05/scripts/player.gd
+          cp patches/ruiva_model.gd RuivaCity_v05/scripts/ruiva_model.gd
 
       - name: Habilitar compressão de textura ETC2/ASTC para Android
         working-directory: RuivaCity_v05
