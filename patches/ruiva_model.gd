@@ -2,9 +2,39 @@ extends Node3D
 ## Modelo procedural da protagonista Ruiva City. Peças separadas para evolução do rig e do guarda-roupa.
 
 var mats := {}
+var motion := "idle"
+var motion_clock := 0.0
 
 func _ready() -> void:
 	build()
+
+func set_motion(value: String) -> void:
+	motion = value
+
+func _process(delta: float) -> void:
+	motion_clock += delta
+	var amplitude := 0.0
+	var frequency := 6.0
+	if motion == "walk":
+		amplitude = 0.34
+	elif motion == "run":
+		amplitude = 0.58
+		frequency = 10.0
+	elif motion == "jump":
+		amplitude = 0.12
+		frequency = 3.0
+	var swing := sin(motion_clock * frequency) * amplitude
+	for node_name in ["Braco_E", "Braco_D"]:
+		var arm := get_node_or_null(NodePath(node_name)) as Node3D
+		if arm:
+			var sign := 1.0 if node_name == "Braco_E" else -1.0
+			arm.rotation.x = lerp(arm.rotation.x, swing * sign, delta * 9.0)
+	var head := get_node_or_null("Rosto")
+	if head:
+		head.rotation.z = sin(motion_clock * 1.3) * 0.018
+	var hair := get_node_or_null("Cabelo_Base")
+	if hair:
+		hair.rotation.z = sin(motion_clock * frequency * 0.7) * (0.035 if amplitude > 0.0 else 0.012)
 
 func build() -> void:
 	if get_child_count() > 0: return
