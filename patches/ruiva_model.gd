@@ -98,7 +98,7 @@ func _limb(part_name: String, start: Vector3, finish: Vector3, radius: float, ma
 	var middle := (start + finish) * 0.5
 	var direction := finish - start
 	var node := _ellipsoid(part_name, middle, Vector3(radius, direction.length() * 0.58, radius), material_key)
-	node.look_at(middle + direction.normalized(), Vector3.FORWARD)
+	node.quaternion = Quaternion(Vector3.UP, direction.normalized())
 
 func _add_curl(part_name: String, pos: Vector3, highlight: bool) -> void:
 	_ellipsoid(part_name, pos, Vector3(0.105, 0.095, 0.105), "hair_hi" if highlight else "hair")
