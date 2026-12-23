@@ -20,7 +20,7 @@ jobs:
       - name: Instalar Blender para gerar a personagem 3D
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
 
       - name: Preparar Java 17
         uses: actions/setup-java@v4
