@@ -62,13 +62,13 @@ jobs:
           section = "[rendering]"
           key = "textures/vram_compression/import_etc2_astc=true"
           if section not in data:
-              data = data.rstrip() + "\\n\\n[rendering]\\n" + key + "\\n"
+              data = data.rstrip() + "\n\n[rendering]\n" + key + "\n"
           else:
               before, after = data.split(section, 1)
               lines = after.splitlines()
               lines = [line for line in lines if not line.strip().startswith("textures/vram_compression/import_etc2_astc=")]
               lines.insert(0, key)
-              data = before + section + "\\n".join(lines) + "\\n"
+              data = before + section + "\n".join(lines) + "\n"
           path.write_text(data)
           assert key in path.read_text(), "ETC2/ASTC não foi habilitado"
           print("ETC2/ASTC habilitado no project.godot para exportação Android.")
