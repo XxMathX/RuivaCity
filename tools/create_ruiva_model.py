@@ -26,7 +26,7 @@ def loft(n,rs,ma,N=40):
    t=2*pi*i/N; v.append((rx*cos(t),y,zc+rz*sin(t)))
  for j in range(len(rs)-1):
   for i in range(N):
-   a=j*N+i; b=j*N+(i+1)%N; f.append((a,b,b+N,a+N))
+   a=j*N+i; b=j*N+(i+1)%N; f.append((a,a+N,b+N,b))
  f.extend([tuple(range(N-1,-1,-1)),tuple((len(rs)-1)*N+i for i in range(N))])
  me=bpy.data.meshes.new(n); me.from_pydata(v,[],f); me.materials.append(ma); me.update(); o=bpy.data.objects.new(n,me); bpy.context.collection.objects.link(o)
  for p in me.polygons:p.use_smooth=True
