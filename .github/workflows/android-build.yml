@@ -52,6 +52,28 @@ jobs:
           unzip -q RuivaCity_prototipo_05.zip
           test -f RuivaCity_v05/project.godot
 
+      - name: Habilitar compressão de textura ETC2/ASTC para Android
+        working-directory: RuivaCity_v05
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("project.godot")
+          data = path.read_text()
+          section = "[rendering]"
+          key = "textures/vram_compression/import_etc2_astc=true"
+          if section not in data:
+              data = data.rstrip() + "\\n\\n[rendering]\\n" + key + "\\n"
+          else:
+              before, after = data.split(section, 1)
+              lines = after.splitlines()
+              lines = [line for line in lines if not line.strip().startswith("textures/vram_compression/import_etc2_astc=")]
+              lines.insert(0, key)
+              data = before + section + "\\n".join(lines) + "\\n"
+          path.write_text(data)
+          assert key in path.read_text(), "ETC2/ASTC não foi habilitado"
+          print("ETC2/ASTC habilitado no project.godot para exportação Android.")
+          PY
+
       - name: Configurar caminhos do Android no Godot
         working-directory: RuivaCity_v05
         run: |
